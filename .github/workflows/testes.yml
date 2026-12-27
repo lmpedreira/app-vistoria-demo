@@ -1,0 +1,23 @@
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Instalar dependências
+        run: pip install -r requirements-dev.txt
+      - name: Instalar o Chromium (testes de tela)
+        run: python -m playwright install --with-deps chromium
+      - name: Rodar os testes
+        run: python -m pytest

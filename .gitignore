@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+*.db
+*.db-journal
+__pycache__/
+*.pyc
+.venv/
+venv/
+backend/static/uploads/*
+!backend/static/uploads/.gitkeep
+backend/reports/*
+!backend/reports/.gitkeep

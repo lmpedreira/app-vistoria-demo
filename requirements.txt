@@ -1,0 +1,14 @@
+# Arquivo na raiz usado pela Railway para instalar as dependencias.
+# Mantenha igual ao backend/requirements.txt (a Railway nao le o "-r" para outra pasta).
+fastapi==0.143.0
+starlette==1.6.0
+pydantic==2.13.5
+uvicorn==0.53.0
+SQLAlchemy==2.1.4
+python-multipart==0.0.32
+PyJWT==2.14.0
+reportlab==5.0.1
+pillow==12.3.0
+pypdf==5.9.0
+requests>=2.32,<3
+tzdata>=2024.1

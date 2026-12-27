@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="assets/logo-marca.png" type="image/png" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2" />
+<meta name="theme-color" content="#F3C300" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Vistoria VN" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+<title>Imobiliária Exemplo — Vistoria</title>
+<style id="splash-css">
+/* Abertura: tela amarela com a logo grande; a logo viaja ate o lugar dela no login */
+#splash{position:fixed;inset:0;z-index:9999;background:#F3C300;transition:background-color .8s ease,opacity .45s ease;}
+#splash.fundo-some{background-color:transparent;}
+#splash.some{opacity:0;pointer-events:none;}
+#splash img{position:absolute;left:50%;top:50%;width:210px;height:210px;margin:-105px 0 0 -105px;box-sizing:border-box;padding:15px;border-radius:50%;background:#fff;box-shadow:0 18px 34px -14px rgba(21,22,26,.5);animation:splash-in .8s .1s cubic-bezier(.2,.8,.2,1) both;transform-origin:0 0;}
+@keyframes splash-in{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+html.splash-ativo .login-logo{visibility:hidden}
+html.splash-ativo .login-card,html.splash-ativo .login-footer{opacity:0;transform:translateY(60px)}
+html.splash-saindo .login-card,html.splash-saindo .login-footer{transition:opacity .7s .15s ease,transform .8s .1s cubic-bezier(.65,0,.2,1)}
+@media (prefers-reduced-motion:reduce){#splash img{animation:none}#splash{transition:opacity .2s}}
+</style>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="splash" aria-hidden="true"><img src="assets/logo-marca.png" alt="" /></div>
+<script>
+(function(){
+  var s=document.getElementById("splash"),H=document.documentElement,ja=false;
+  try{ja=sessionStorage.getItem("vn_splash")==="1";sessionStorage.setItem("vn_splash","1");}catch(e){}
+  if(ja){s.remove();return;}
+  H.classList.add("splash-ativo");
+  var img=s.querySelector("img"),t0=Date.now(),fim=false;
+  var reduzir=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function limpar(){if(fim)return;fim=true;s.remove();H.classList.remove("splash-ativo","splash-saindo");}
+  function sair(){
+    var alvo=document.querySelector("#view-login:not([hidden]) .login-logo");
+    var login=document.body.classList.contains("is-login");
+    H.classList.add("splash-saindo");
+    if(login&&alvo&&!reduzir&&img.animate){
+      var a=img.getBoundingClientRect(),b=alvo.getBoundingClientRect();
+      img.style.animation="none";img.style.opacity="1";
+      H.classList.remove("splash-ativo");
+      alvo.style.visibility="hidden";
+      var k=b.width/a.width;
+      var anim=img.animate([{transform:"none"},{transform:"translate("+(b.left-a.left)+"px,"+(b.top-a.top)+"px) scale("+k+")"}],{duration:900,easing:"cubic-bezier(.65,0,.2,1)",fill:"forwards"});
+      s.classList.add("fundo-some");
+      anim.onfinish=function(){alvo.style.visibility="";limpar();};
+    }else{
+      H.classList.remove("splash-ativo");
+      s.classList.add("some");setTimeout(limpar,500);
+    }
+  }
+  setTimeout(function esperar(){
+    if(fim)return;
+    var vl=document.getElementById("view-login");
+    var decidido=document.body.classList.contains("is-login")||(vl&&vl.hidden);
+    var passou=Date.now()-t0;
+    if((passou>=1500&&decidido)||passou>5000)sair();else setTimeout(esperar,60);
+  },60);
+  setTimeout(limpar,9000);
+})();
+</script>
+
+<div class="faixa" id="faixa" aria-hidden="true"></div>
+<header class="topbar">
+  <div class="topbar__brand brand-lockup">
+    <img src="assets/logo-marca.png" alt="Logo Imobiliária Exemplo" class="brand-logo">
+    <div><strong>EXEMPLO</strong><small>IMÓVEIS</small></div>
+  </div>
+  <nav class="topbar__nav" id="nav-logado" hidden>
+    <button class="navlink" data-view="hub"><span class="navlink__full">Início</span><span class="navlink__short">Início</span></button>
+    <button class="navlink" data-view="historico"><span class="navlink__full">Vistorias salvas</span><span class="navlink__short">Histórico</span></button>
+    <span class="nav-corretor-nome" id="nav-corretor-nome"></span>
+    <button class="navlink navlink--sair" id="btn-sair">Sair</button>
+  </nav>
+</header>
+
+
+  <!-- Filtros do selo/carimbo (tinta de um só tom + borda irregular) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="vn-tinta-logo" x="0" y="0" width="240" height="240" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+        <feFlood flood-color="#fff" result="branco"/>
+        <feComposite in="SourceGraphic" in2="branco" operator="over" result="plano"/>
+        <feColorMatrix in="plano" type="matrix" values="0 0 0 0 0.11  0 0 0 0 0.125  0 0 0 0 0.19  -1.28 -4.29 -0.43 0 5.82"/>
+      </filter>
+      <filter id="vn-rugoso" x="-20" y="-20" width="280" height="280" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="ruido"/>
+        <feColorMatrix in="ruido" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -4 0 0 0 3.15" result="falhas"/>
+        <feComposite in="SourceGraphic" in2="falhas" operator="in" result="gasto"/>
+        <feTurbulence type="turbulence" baseFrequency="0.05" numOctaves="2" seed="3" result="onda"/>
+        <feDisplacementMap in="gasto" in2="onda" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
+
+<main class="page">
+
+  <!-- ==================== LOGIN ==================== -->
+  <section id="view-login" class="view login-screen">
+    <div class="login-glow" aria-hidden="true"></div>
+    <div class="login-hero" aria-hidden="true"></div>
+    <div class="login-logo-wrap" role="img" aria-label="Logo Imobiliária Exemplo">
+      <img class="login-logo" src="assets/logo-marca.png" alt="" />
+      <svg class="login-ring" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="93" /></svg>
+      <span class="login-shock" aria-hidden="true"></span>
+      <span class="login-ok" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+    </div>
+
+    <div class="login-card">
+      <h1>Entrar</h1>
+      <p class="login-sub">Faça login com o e-mail e senha cadastrados pela imobiliária.</p>
+
+      <label class="login-field">
+        <span>E-mail</span>
+        <input type="email" id="login-email" placeholder="corretor@exemplo.com.br" autocomplete="username" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" />
+      </label>
+      <label class="login-field">
+        <span>Senha</span>
+        <div class="login-password">
+          <input type="password" id="login-senha" placeholder="Sua senha" autocomplete="current-password" enterkeyhint="go" />
+          <button type="button" id="btn-ver-senha" aria-label="Mostrar senha" title="Mostrar senha">
+            <svg id="icone-olho" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg id="icone-olho-fechado" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.5 17.5 0 0 1-2.17 3.19"/><path d="M6.61 6.61A17.3 17.3 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.39-1.61"/><path d="m2 2 20 20"/></svg>
+          </button>
+        </div>
+      </label>
+
+      <p class="login-error erro-login" id="erro-login" role="alert" hidden></p>
+
+      <button type="button" class="login-button" id="btn-login"><span id="btn-login-texto">Entrar</span><span aria-hidden="true">→</span></button>
+
+      <p class="login-help">Não tem login ainda? Peça ao administrador da imobiliária para cadastrar seu acesso.</p>
+    </div>
+
+    <p class="login-footer">Imobiliária Exemplo · Vistorias com cuidado, do início ao fim.</p>
+  </section>
+
+  <!-- ==================== INÍCIO (hub) ==================== -->
+  <section id="view-hub" class="view hub2" hidden>
+    <div class="hub2__wrap">
+      <header class="hub2__cab">
+        <span class="broker-avatar hub2__av" id="broker-avatar">VN</span>
+        <div class="hub2__ola">
+          <small>Bem-vindo de volta</small>
+          <h2 id="broker-name"></h2>
+        </div>
+        <img class="hub2__logo" src="assets/logo-marca.png" alt="Imobiliária Exemplo" />
+      </header>
+
+      <div id="hub-retomar" class="hub2__retomar" hidden></div>
+
+      <div class="hub2__stats" role="group" aria-label="Resumo das suas vistorias">
+        <div title="Vistorias concluídas hoje"><b id="count-today">0</b><small>hoje</small></div>
+        <div title="Vistorias concluídas neste mês"><b id="count-month">0</b><small>no mês</small></div>
+        <button type="button" id="stat-rascunho" title="Ver meus rascunhos"><b id="count-draft">0</b><small>em rascunho</small></button>
+      </div>
+
+      <div class="hub2__acoes">
+        <button type="button" class="hub2__tile hub2__tile--e" onclick="selecionarVistoria('entrada')">
+          <span class="hub2__ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h12M11 6l6 6-6 6"/><path d="M20 4v16"/></svg></span>
+          <b>Vistoria de entrada</b>
+          <small>Antes da entrega das chaves</small>
+        </button>
+        <button type="button" class="hub2__tile hub2__tile--s" onclick="selecionarVistoria('saida')">
+          <span class="hub2__ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H8M13 6l-6 6 6 6"/><path d="M4 4v16"/></svg></span>
+          <b>Vistoria de saída</b>
+          <small>Na devolução do imóvel</small>
+        </button>
+      </div>
+
+      <div class="hub2__sec">
+        <h3>Últimas vistorias</h3>
+        <button type="button" onclick="abrirVistoriasSalvas()">Ver todas</button>
+      </div>
+      <div class="hub2__lista" id="hub-recentes" aria-live="polite">
+        <p class="hub2__vazio-txt">Carregando…</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== FLUXO DE NOVA VISTORIA ==================== -->
+  <section id="view-wizard" class="view" hidden>
+
+    <ol class="stepper" aria-label="Etapas da vistoria">
+      <li class="stepper__item is-active" data-step="1"><span>1</span>Imóvel</li>
+      <li class="stepper__item" data-step="2"><span>2</span>Ambientes</li>
+      <li class="stepper__item" data-step="3"><span>3</span>Concluir</li>
+    </ol>
+
+    <!-- Passo 1: dados do imóvel -->
+    <section class="card step" data-step-panel="1">
+      <h2>Dados do imóvel</h2>
+
+      <p class="tipo-selecionado" id="tipo-selecionado"></p>
+
+      <label class="field" style="margin-bottom: 20px;" hidden>
+        <span>Tipo de vistoria</span>
+        <select id="tipo-vistoria-select" class="select-tipo-vistoria">
+          <option value="Entrada">Vistoria de Entrada</option>
+          <option value="Saída">Vistoria de Saída</option>
+        </select>
+        <span class="field__hint">Essa escolha define automaticamente qual texto jurídico padrão entra no laudo (entrada ou saída).</span>
+      </label>
+
+      <label class="field" id="campo-vistoria-entrada-vinculada" style="margin-bottom: 20px;" hidden>
+        <span>Vistoria de entrada correspondente</span>
+        <select id="vistoria-entrada-select">
+          <option value="">Selecione a vistoria de entrada deste imóvel/contrato...</option>
+        </select>
+        <span class="field__hint">Usada para comparação no laudo de saída. Só aparecem vistorias de entrada já concluídas.</span>
+      </label>
+
+      <fieldset class="grupo">
+        <legend class="grupo__tit"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></svg>Imóvel</legend>
+        <div class="field-grid">
+          <label class="field field--full">
+            <span>Endereço completo</span>
+            <input type="text" id="imovel-endereco" placeholder="Rua, número, bairro, cidade" autocomplete="street-address" />
+          </label>
+          <label class="field field--full">
+            <span>Número do contrato</span>
+            <input type="text" id="imovel-numero-contrato" placeholder="Ex: 2026/0145" inputmode="text" />
+          </label>
+          <div class="field field--full">
+            <span id="rot-tipo-imovel">Tipo de imóvel</span>
+            <select id="imovel-tipo" class="seg-oculto" aria-labelledby="rot-tipo-imovel">
+              <option value="Apartamento">Apartamento</option>
+              <option value="Casa">Casa</option>
+              <option value="Sala Comercial">Sala Comercial</option>
+              <option value="Terreno">Terreno</option>
+              <option value="Outro">Outro</option>
+            </select>
+            <button type="button" class="novo-item__caixa caixa-tipo" id="btn-tipo-imovel" aria-expanded="false" aria-controls="lista-tipo-imovel" aria-labelledby="rot-tipo-imovel valor-tipo-imovel">
+              <span class="caixa-tipo__valor" id="valor-tipo-imovel"></span>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="novo-item__chips lista-tipo" id="lista-tipo-imovel" role="radiogroup" aria-labelledby="rot-tipo-imovel" hidden></div>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="grupo">
+        <legend class="grupo__tit"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></svg>Proprietário</legend>
+        <div class="field-grid">
+          <label class="field field--full">
+            <span>Nome</span>
+            <input type="text" id="imovel-proprietario" placeholder="Nome do proprietário" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span>CPF</span>
+            <input type="text" id="imovel-proprietario-cpf" placeholder="000.000.000-00" inputmode="numeric" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span>RG</span>
+            <input type="text" id="imovel-proprietario-rg" placeholder="00.000.000-0" autocomplete="off" />
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="grupo">
+        <legend class="grupo__tit"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></svg>Inquilino <small>se houver</small></legend>
+        <div class="field-grid">
+          <label class="field field--full">
+            <span>Nome</span>
+            <input type="text" id="imovel-inquilino" placeholder="Nome do inquilino" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span>CPF</span>
+            <input type="text" id="imovel-inquilino-cpf" placeholder="000.000.000-00" inputmode="numeric" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span>RG</span>
+            <input type="text" id="imovel-inquilino-rg" placeholder="00.000.000-0" autocomplete="off" />
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="grupo">
+        <legend class="grupo__tit"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Documentos</legend>
+        <input type="file" id="imovel-documentos" class="input-oculto" accept="image/*,.pdf" multiple tabindex="-1" aria-hidden="true" />
+        <button type="button" class="anexar" id="btn-anexar-docs">
+          <span class="anexar__ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/></svg></span>
+          <span class="anexar__tx"><b id="anexar-titulo">Anexar documentos</b><small id="anexar-sub">RG, CPF e contrato de locação, em foto ou PDF</small></span>
+        </button>
+        <ul class="anexar-lista" id="anexar-lista" hidden></ul>
+        <p class="field__hint">Ficam salvos junto com a vistoria.</p>
+      </fieldset>
+
+      <div class="actions actions--barra">
+        <button class="btn btn--ghost" id="btn-step1-back">Voltar</button>
+        <button class="btn btn--primary" id="btn-step1-next">Continuar</button>
+      </div>
+    </section>
+
+    <!-- Passo 2: ambientes -->
+    <section class="card step" data-step-panel="2" hidden>
+      <p class="aviso-edicao" id="aviso-edicao" hidden>✎ Você está editando uma vistoria já concluída. Ao terminar, toque em <b>Finalizar vistoria</b> para gerar o PDF atualizado.</p>
+      <h2>Ambientes vistoriados</h2>
+      <p class="card__hint">Adicione cada cômodo, o estado de conservação e as fotos.</p>
+
+      <p id="resumo-ambientes" class="resumo-amb" role="status" aria-live="polite" hidden></p>
+      <div id="lista-ambientes" class="ambiente-list"></div>
+
+      <div class="subcard">
+        <h3 id="titulo-form-ambiente">Adicionar ambiente</h3>
+        <p class="autosave-status" id="autosave-status" role="status" aria-live="polite" hidden></p>
+        <p class="aviso-edicao" id="aviso-edicao-ambiente" hidden>
+          Editando um ambiente já salvo. As alterações são salvas automaticamente;
+          toque em "Salvar alterações" para concluir.
+        </p>
+        <div class="field-grid">
+          <div class="field field--full">
+            <span id="rot-tipo-ambiente">Tipo de ambiente</span>
+            <div class="amb-tipos" id="amb-tipos" role="radiogroup" aria-labelledby="rot-tipo-ambiente"></div>
+            <select id="ambiente-nome" class="select-ambiente seg-oculto" aria-labelledby="rot-tipo-ambiente" tabindex="-1">
+              <option value="Sala">Sala</option>
+              <option value="Quarto">Quarto</option>
+              <option value="Cozinha">Cozinha</option>
+              <option value="Banheiro">Banheiro</option>
+              <option value="Área de Serviço">Área de Serviço</option>
+              <option value="Outros">Outros (digitar nome)</option>
+            </select>
+          </div>
+          <label class="field" id="campo-ambiente-nome-outro" hidden>
+            <span>Nome do ambiente</span>
+            <input type="text" id="ambiente-nome-outro" placeholder="Ex: Escritório, Closet..." />
+          </label>
+          <label class="field">
+            <span>Estado geral do ambiente</span>
+            <select id="estado-geral-select" class="select-estado" data-cor-base="1">
+              <option value="Ótimo">Ótimo</option>
+              <option value="Bom">Bom</option>
+              <option value="Regular">Regular</option>
+              <option value="Ruim">Ruim</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="rot-ic"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="4" y="3" width="14" height="6" rx="1.5"/><path d="M18 6h2v5H11v3"/><rect x="9.5" y="14" width="3" height="7" rx="1"/></svg></i>Pintura nova</span>
+            <div class="chip-toggle chip-toggle--pintura" id="pintura-nova-toggle">
+              <button type="button" class="chip chip--sim" data-value="Sim"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Sim</button>
+              <button type="button" class="chip chip--nao is-active" data-value="Não"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>Não</button>
+            </div>
+          </label>
+          <label class="field field--full">
+            <span>Itens do ambiente</span>
+            <div class="itens-ambiente" id="itens-ambiente">
+              <!-- As linhas de item (Porta, Janela, Parede, Luminária, Piso, Tomadas...)
+                   são geradas dinamicamente pelos scripts em js/, de acordo com o tipo de
+                   ambiente escolhido acima, na função renderizarItensPadrao(). -->
+            </div>
+          </label>
+          <section class="novo-item field--full" aria-labelledby="novo-item-tit">
+            <h4 class="novo-item__tit" id="novo-item-tit"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 5v14M5 12h14"/></svg></i>Faltou algum item?</h4>
+            <p class="novo-item__sub">Abra a caixa e marque os itens, ou escreva o nome de outro item. Depois toque em Adicionar.</p>
+            <button type="button" class="novo-item__caixa" id="btn-sugestoes" aria-expanded="false" aria-controls="sugestoes-chips">
+              <span>Escolher item para incluir</span>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="novo-item__chips" id="sugestoes-chips" role="group" aria-label="Itens sugeridos" hidden></div>
+            <div class="novo-item__linha">
+              <input type="text" id="novo-item-nome" placeholder="Outro item" class="input-novo-item" autocomplete="off" />
+              <button type="button" class="btn btn--primary" id="btn-add-item-extra">Adicionar</button>
+            </div>
+          </section>
+          <label class="field field--full">
+            <span>Observações do ambiente</span>
+            <textarea id="ambiente-observacoes" rows="2" placeholder="Ex: mancha na parede, piso arranhado..."></textarea>
+          </label>
+          <div class="field field--full">
+            <span>Fotos do ambiente</span>
+            <input type="file" id="ambiente-fotos" class="input-oculto" accept="image/*" capture="environment" multiple tabindex="-1" aria-hidden="true" />
+            <input type="file" id="ambiente-fotos-galeria" class="input-oculto" accept="image/*" multiple tabindex="-1" aria-hidden="true" />
+            <button type="button" class="camera-button" id="btn-tirar-foto">
+              <svg class="camera-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7.5 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.5z"/><circle cx="12" cy="13" r="3.5"/></svg>
+              Tirar foto <span class="photo-count" id="photo-count">0</span>
+            </button>
+            <button type="button" class="btn btn--ghost btn--mini btn-galeria" id="btn-galeria">Escolher da galeria</button>
+            <span class="field__hint">Cada foto é enviada e salva na hora — não se perde mesmo se o celular fechar o navegador entre uma foto e outra. Tire quantas quiser, uma de cada vez (até 30 por ambiente).</span>
+            <div class="fotos-preview" id="fotos-preview"></div>
+            <span class="fotos-contador" id="fotos-contador">0/30 fotos</span>
+          </div>
+        </div>
+        <div class="actions actions--end">
+          <button class="btn btn--ghost" id="btn-cancelar-edicao-ambiente" hidden>Cancelar edição</button>
+          <button class="btn btn--secondary" id="btn-add-ambiente">+ Adicionar ambiente</button>
+        </div>
+      </div>
+
+      <div class="actions actions--barra">
+        <button class="btn btn--ghost" id="btn-step2-back">Voltar</button>
+        <button class="btn btn--primary" id="btn-step2-next">Continuar</button>
+      </div>
+    </section>
+
+    <!-- Passo 3: conclusão (logo gira e depois aparece a mensagem) -->
+    <section class="card step step--final" data-step-panel="3" hidden>
+      <div id="conclusao-revisao">
+        <h2>Concluir vistoria</h2>
+        <p class="card__hint" id="revisao-resumo"></p>
+        <div class="rev-stats" id="rev-stats" aria-live="polite"></div>
+      <div class="obs-geral" id="obs-geral">
+        <h3>Observações gerais</h3>
+        <p class="card__hint">Algo sobre o imóvel como um todo? Escreva e, se precisar, anexe fotos (até 20).</p>
+        <textarea id="imovel-observacoes" rows="4" placeholder="Ex.: imóvel entregue sem chaves da área de serviço; infiltração visível no teto do corredor…"></textarea>
+        <input type="file" id="obs-fotos-camera" class="input-oculto" accept="image/*" capture="environment" multiple tabindex="-1" aria-hidden="true" />
+        <input type="file" id="obs-fotos-galeria" class="input-oculto" accept="image/*" multiple tabindex="-1" aria-hidden="true" />
+        <div class="obs-geral__acoes">
+          <button type="button" class="camera-button" id="btn-obs-tirar-foto">
+            <svg class="camera-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7.5 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.5z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            Tirar foto <span class="photo-count" id="obs-photo-count">0</span>
+          </button>
+          <button type="button" class="btn btn--ghost btn--mini" id="btn-obs-galeria">Escolher da galeria</button>
+        </div>
+        <div class="fotos-preview" id="obs-fotos-preview"></div>
+        <span class="fotos-contador" id="obs-fotos-contador">0/20 fotos</span>
+      </div>
+
+      <p class="aviso-proximo-passo">Ao finalizar, o laudo em PDF é gerado e você poderá enviá-lo para assinatura eletrônica aqui mesmo, no app.</p>
+        <div class="actions actions--barra">
+          <button class="btn btn--ghost" id="btn-step3-back">Voltar</button>
+          <button class="btn btn--primary" id="btn-finalizar-vistoria">Finalizar vistoria</button>
+        </div>
+      </div>
+      <div class="carimbo-cena" id="conclusao-giro" hidden>
+        <div class="carimbo-palco" id="carimbo-palco" aria-hidden="true">
+          <div class="carimbo-luz" id="carimbo-luz"></div>
+          <div class="carimbo-folha" id="carimbo-folha">
+            <div class="carimbo-folha__cab"><b>Laudo de vistoria</b><span id="carimbo-proto"></span></div>
+            <i></i><i></i><i class="curta"></i><i></i><i class="curta"></i>
+            <div class="carimbo-sombra" id="carimbo-sombra"></div>
+            <div class="carimbo-marca" id="carimbo-marca"></div>
+            <div class="carimbo-onda" id="carimbo-onda"></div>
+            <div class="carimbo-respingos" id="carimbo-respingos"></div>
+          </div>
+          <svg class="carimbo" id="carimbo" viewBox="0 0 160 184" width="160" height="184" focusable="false">
+            <defs>
+              <linearGradient id="cb-lado" x1="0" x2="1"><stop offset="0" stop-color="#A67E00"/><stop offset=".28" stop-color="#FFD93A"/><stop offset=".6" stop-color="#F3C300"/><stop offset="1" stop-color="#8E6D00"/></linearGradient>
+              <radialGradient id="cb-topo" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".6" stop-color="#FFD21F"/><stop offset="1" stop-color="#D9A900"/></radialGradient>
+              <linearGradient id="cb-pescoco" x1="0" x2="1"><stop offset="0" stop-color="#0E0F12"/><stop offset=".35" stop-color="#52555F"/><stop offset=".62" stop-color="#23252B"/><stop offset="1" stop-color="#0A0A0C"/></linearGradient>
+              <radialGradient id="cb-cabo" cx=".34" cy=".28" r=".85"><stop offset="0" stop-color="#7A7E89"/><stop offset=".45" stop-color="#23252B"/><stop offset="1" stop-color="#08080A"/></radialGradient>
+              <linearGradient id="cb-borracha" x1="0" x2="1"><stop offset="0" stop-color="#050506"/><stop offset=".4" stop-color="#34363D"/><stop offset="1" stop-color="#050506"/></linearGradient>
+            </defs>
+            <path d="M10 118 V148 A70 30 0 0 0 150 148 V118 Z" fill="url(#cb-lado)"/>
+            <path d="M10 138 A70 30 0 0 0 150 138 V148 A70 30 0 0 1 10 148 Z" fill="url(#cb-borracha)"/>
+            <ellipse cx="80" cy="118" rx="70" ry="30" fill="url(#cb-topo)"/>
+            <ellipse cx="80" cy="118" rx="70" ry="30" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/>
+            <ellipse cx="80" cy="118" rx="46" ry="19" fill="none" stroke="rgba(120,90,0,.35)" stroke-width="1.2"/>
+            <path d="M66 72 V116 A14 5 0 0 0 94 116 V72 Z" fill="url(#cb-pescoco)"/>
+            <ellipse cx="80" cy="72" rx="14" ry="5" fill="#3A3D45"/>
+            <ellipse cx="80" cy="46" rx="34" ry="36" fill="url(#cb-cabo)"/>
+            <ellipse cx="68" cy="31" rx="11" ry="6" fill="rgba(255,255,255,.38)" transform="rotate(-28 68 31)"/>
+          </svg>
+        </div>
+        <p class="carimbo-leg" id="carimbo-leg" role="status">Registrando a vistoria…</p>
+      </div>
+      <div id="conclusao-conteudo" class="finish-message" hidden>
+        <div class="selo-final" id="selo-final" role="img" aria-label="Selo de vistoria concluída"></div>
+        <h2>Laudo gerado com sucesso!</h2>
+        <p class="card__hint" id="resumo-final"></p>
+        <dl class="recibo" id="recibo"></dl>
+        <p class="aviso-proximo-passo">Laudo gerado. A vistoria fica como Aguardando assinatura e só vira Concluída quando todos assinarem. Proprietário, inquilino e corretor assinam pelo celular, e o laudo assinado volta para o app.</p>
+        <div class="actions actions--center">
+          <button type="button" class="btn btn--primary" id="btn-abrir-assinatura">Enviar para assinatura</button>
+          <a class="btn btn--secondary" id="btn-baixar-pdf" href="#">Baixar laudo em PDF</a>
+          <button class="btn btn--ghost" id="btn-editar-concluida">Editar vistoria</button>
+          <button class="btn btn--ghost" id="btn-nova-vistoria">Voltar ao menu</button>
+        </div>
+      </div>
+    </section>
+
+  </section>
+
+  <!-- ==================== HISTÓRICO ==================== -->
+  <section id="view-historico" class="view" hidden>
+    <div class="hist">
+      <h2 class="hist__tit">Vistorias</h2>
+      <label class="hist__busca">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="search" id="hist-busca" placeholder="Buscar endereço, nome ou contrato" autocomplete="off" aria-label="Buscar vistorias" />
+      </label>
+      <div class="hist__chips" role="group" aria-label="Filtrar vistorias">
+        <button type="button" class="hchip is-on" data-filtro-status="">Todas</button>
+        <button type="button" class="hchip" data-filtro-status="Em andamento">Em andamento</button>
+        <button type="button" class="hchip" data-filtro-status="Aguardando assinatura">Aguardando assinatura</button>
+        <button type="button" class="hchip" data-filtro-status="Concluída">Concluídas</button>
+        <button type="button" class="hchip hchip--meus" id="hist-meus" aria-pressed="false">Só as minhas</button>
+      </div>
+      <p class="hist__contagem" id="paginacao-info" role="status">Carregando…</p>
+      <div class="hist__lista" id="lista-historico" aria-live="polite"></div>
+      <div class="paginacao" id="paginacao-historico">
+        <button type="button" class="btn btn--ghost btn--mini" id="btn-pagina-anterior">← Anterior</button>
+        <button type="button" class="btn btn--ghost btn--mini" id="btn-pagina-proxima">Próxima →</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+
+  <!-- ==================== ASSINATURA ELETRÔNICA ==================== -->
+  <div id="modal-assinatura" class="modal-fundo" hidden>
+    <div class="modal-caixa modal-caixa--larga assin" role="dialog" aria-modal="true" aria-labelledby="assin-titulo">
+      <div class="assin__cab">
+        <h2 id="assin-titulo">Assinatura eletrônica</h2>
+        <button type="button" class="assin__x" id="assin-fechar" aria-label="Fechar">&times;</button>
+      </div>
+      <div id="assin-corpo" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- ==================== EDITAR VISTORIA CONCLUÍDA (senha) ==================== -->
+  <div id="modal-edicao" class="modal-fundo" hidden>
+    <form class="modal-caixa" id="form-edicao" role="dialog" aria-modal="true" aria-labelledby="modal-edicao-titulo">
+      <h2 id="modal-edicao-titulo">Editar vistoria concluída</h2>
+      <p id="modal-edicao-texto">Para alterar um laudo já finalizado, confirme sua senha. Ao terminar, finalize de novo para gerar o PDF atualizado.</p>
+      <label class="login-field modal-campo">
+        <span>Sua senha</span>
+        <input type="password" id="edicao-senha" autocomplete="current-password" placeholder="Digite sua senha para confirmar" />
+      </label>
+      <p class="login-error" id="edicao-erro" role="alert" hidden></p>
+      <div class="modal-acoes">
+        <button type="button" class="btn" id="edicao-cancelar">Cancelar</button>
+        <button type="submit" class="btn btn--primary" id="edicao-confirmar">Editar vistoria</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ==================== CONFIRMAR EXCLUSÃO (senha) ==================== -->
+  <div id="modal-exclusao" class="modal-fundo" hidden>
+    <form class="modal-caixa" id="form-exclusao" role="dialog" aria-modal="true" aria-labelledby="modal-exclusao-titulo">
+      <h2 id="modal-exclusao-titulo">Excluir vistoria concluída</h2>
+      <p id="modal-exclusao-texto"></p>
+      <label class="login-field modal-campo">
+        <span>Sua senha</span>
+        <input type="password" id="exclusao-senha" autocomplete="current-password" placeholder="Digite sua senha para confirmar" />
+      </label>
+      <p class="login-error" id="exclusao-erro" role="alert" hidden></p>
+      <div class="modal-acoes">
+        <button type="button" class="btn" id="exclusao-cancelar">Cancelar</button>
+        <button type="submit" class="btn btn--perigo" id="exclusao-confirmar">Excluir definitivamente</button>
+      </div>
+    </form>
+  </div>
+
+
+<footer class="rodape page-footer">
+  <span>IMOBILIÁRIA EXEMPLO</span><span>Vistorias com cuidado, do início ao fim.</span>
+</footer>
+
+  <!-- ==================== GERENCIAR CORRETORES (administrador) ==================== -->
+  <div id="modal-corretores" class="modal-fundo" hidden>
+    <div class="modal-caixa modal-caixa--larga" role="dialog" aria-modal="true" aria-labelledby="modal-corretores-titulo">
+      <h2 id="modal-corretores-titulo">Corretores</h2>
+      <div id="lista-corretores" class="lista-corretores"></div>
+
+      <form id="form-corretor" class="form-corretor" autocomplete="off">
+        <h3>Cadastrar novo corretor</h3>
+        <div class="field-grid">
+          <label class="field"><span>Nome completo</span><input type="text" id="novo-corretor-nome" /></label>
+          <label class="field"><span>CRECI</span><input type="text" id="novo-corretor-creci" /></label>
+          <label class="field"><span>E-mail de login</span><input type="email" id="novo-corretor-email" autocomplete="off" /></label>
+          <label class="field"><span>Senha (mín. 8 caracteres)</span><input type="password" id="novo-corretor-senha" autocomplete="new-password" /></label>
+        </div>
+        <label class="check-inline"><input type="checkbox" id="novo-corretor-admin" /> Também é administrador</label>
+        <p class="login-error" id="corretores-erro" role="alert" hidden></p>
+        <div class="modal-acoes">
+          <button type="button" class="btn" id="corretores-fechar">Fechar</button>
+          <button type="submit" class="btn btn--primary">Cadastrar corretor</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Aviso de conexão / fotos aguardando envio -->
+  <div id="aviso-conexao" class="aviso-conexao" role="status" aria-live="polite" hidden></div>
+
+
+<!-- ==================== NAVEGAÇÃO INFERIOR + FOLHAS ==================== -->
+<nav class="navinf" aria-label="Navegação principal">
+  <button type="button" data-nav="inicio" id="nav-inicio"><span class="p"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span>Início</button>
+  <button type="button" data-nav="nova" id="nav-nova"><span class="p"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Nova</button>
+  <button type="button" data-nav="vistorias" id="nav-vistorias"><span class="p"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span>Vistorias</button>
+  <button type="button" data-nav="conta" id="nav-conta"><span class="p"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span>Conta</button>
+</nav>
+
+<div class="folha-veu" id="folha-veu" hidden></div>
+
+<div class="folha" id="folha-nova" role="dialog" aria-modal="true" aria-labelledby="folha-nova-t" hidden>
+  <div class="folha__alca" aria-hidden="true"></div>
+  <h3 id="folha-nova-t">Nova vistoria</h3>
+  <p class="folha__sub">Escolha o tipo de vistoria que você vai fazer.</p>
+  <button type="button" class="folha__op folha__op--e" data-nova="entrada">
+    <span class="hub2__ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h12M11 6l6 6-6 6"/><path d="M20 4v16"/></svg></span>
+    <span><b>Vistoria de entrada</b><small>Registrar o imóvel antes da entrega das chaves</small></span>
+  </button>
+  <button type="button" class="folha__op" data-nova="saida">
+    <span class="hub2__ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H8M13 6l-6 6 6 6"/><path d="M4 4v16"/></svg></span>
+    <span><b>Vistoria de saída</b><small>Comparar o estado do imóvel na devolução</small></span>
+  </button>
+  <button type="button" class="folha__fechar" data-fechar-folha>Cancelar</button>
+</div>
+
+<div class="folha" id="folha-vistoria" role="dialog" aria-modal="true" aria-labelledby="folha-vist-t" hidden>
+  <div class="folha__alca" aria-hidden="true"></div>
+  <div class="folha__chips" id="folha-vist-chips"></div>
+  <h3 id="folha-vist-t">Vistoria</h3>
+  <p class="folha__sub" id="folha-vist-sub"></p>
+  <div id="folha-vist-acoes"></div>
+  <button type="button" class="folha__fechar" data-fechar-folha>Fechar</button>
+</div>
+
+<div class="folha" id="folha-conta" role="dialog" aria-modal="true" aria-labelledby="folha-conta-t" hidden>
+  <div class="folha__alca" aria-hidden="true"></div>
+  <h3 id="folha-conta-t">Minha conta</h3>
+  <div class="folha__perfil">
+    <span class="broker-avatar hub2__av" id="conta-avatar">VN</span>
+    <div><b id="conta-nome"></b><small id="conta-detalhe"></small></div>
+  </div>
+  <button type="button" class="folha__item" id="conta-corretores" hidden>Gerenciar corretores</button>
+  <button type="button" class="folha__item folha__item--sair" id="conta-sair">Sair da conta</button>
+  <button type="button" class="folha__fechar" data-fechar-folha>Fechar</button>
+</div>
+
+<script src="js/dialogos.js"></script>
+<script src="js/base.js"></script>
+<script src="js/inicio.js"></script>
+<script src="js/passos.js"></script>
+<script src="js/icones.js"></script>
+<script src="js/fotos.js"></script>
+<script src="js/ambientes.js"></script>
+<script src="js/conclusao.js"></script>
+<script src="js/assinatura.js"></script>
+<script src="js/historico.js"></script>
+<script src="js/inicializacao.js"></script>
+</body>
+</html>
